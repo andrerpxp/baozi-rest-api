@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.baozistore.model.Pedido;
+import com.baozistore.model.Cliente;
+import com.baozistore.model.Produto;
 import com.baozistore.repository.PedidoRepository;
+import com.baozistore.repository.ClienteRepository;
+import com.baozistore.repository.ProdutoRepository;
 
 @RestController
 @RequestMapping("/pedidos")
@@ -21,6 +25,12 @@ public class PedidoController {
 
 	@Autowired
 	private PedidoRepository repository;
+
+	@Autowired
+	private ClienteRepository clienteRepository;
+
+	@Autowired
+	private ProdutoRepository produtoRepository;
 
 	// lista todos os pedidos
 	@GetMapping
@@ -36,9 +46,20 @@ public class PedidoController {
 	}
 
 	// cadastra um novo pedido
+	// busca cliente e produto no banco para validar e devolver os dados completos
 	@PostMapping
-	public Pedido create(@RequestBody Pedido pedido) {
-		return repository.save(pedido);
+	public ResponseEntity<Pedido> create(@RequestBody Pedido pedido) {
+		Cliente cliente = clienteRepository.findById(pedido.getCliente().getId()).orElse(null);
+		Produto produto = produtoRepository.findById(pedido.getProduto().getId()).orElse(null);
+
+		// se o cliente ou o produto não existir, não salva o pedido
+		if (cliente == null || produto == null) {
+			return ResponseEntity.badRequest().build();
+		}
+
+		pedido.setCliente(cliente);
+		pedido.setProduto(produto);
+		return ResponseEntity.ok().body(repository.save(pedido));
 	}
 
 	// apaga um pedido pelo id (404 se não existir)
